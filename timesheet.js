@@ -1,6 +1,18 @@
 export const standardHours = ['09:00', '12:00', '13:00', '18:00'];
 export const isTime = value => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 
+export function calculateWorkedMinutes(punches) {
+  if (!Array.isArray(punches) || punches.length !== 4) return null;
+  const values = Array.from(punches, value => typeof value === 'string' ? value.trim() : '');
+  if (!values.every(isTime)) return null;
+  const minutes = values.map(value => {
+    const [hours, minutes] = value.split(':').map(Number);
+    return hours * 60 + minutes;
+  });
+  if (minutes.some((value, index) => index > 0 && value < minutes[index - 1])) return null;
+  return (minutes[1] - minutes[0]) + (minutes[3] - minutes[2]);
+}
+
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }

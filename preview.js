@@ -1,4 +1,4 @@
-import { createPDFHtml, getSpecialLabel, periodDate, standardHours, usesStandardHours, validPunches, isTime } from './timesheet.js';
+import { calculateWorkedMinutes, createPDFHtml, getSpecialLabel, periodDate, standardHours, usesStandardHours, validPunches, isTime } from './timesheet.js';
 
 const tbody = document.querySelector('#timesheetTable tbody');
 const btnFinish = document.getElementById('btnFinish');
@@ -53,6 +53,9 @@ function renderTable() {
         tr.insertCell().appendChild(input);
       }
     }
+    const workedHours = tr.insertCell();
+    workedHours.className = 'worked-hours';
+    workedHours.textContent = '—';
     if (timesheet.source === 'pdf') {
       if (item.needsPunchReview) addNote(day, `Marcações lidas: ${item.rawPunches}. Confira a posição de cada horário.`);
       if (item.occurrence) addNote(day, item.occurrence);
@@ -79,6 +82,10 @@ function renderTable() {
 function validateRow(row) {
   const inputs = Array.from(row.querySelectorAll('input[type="text"]'));
   const values = inputs.map(input => input.value);
+  const workedMinutes = calculateWorkedMinutes(values);
+  row.querySelector('.worked-hours').textContent = workedMinutes === null
+    ? '—'
+    : `${String(Math.floor(workedMinutes / 60)).padStart(2, '0')}:${String(workedMinutes % 60).padStart(2, '0')}`;
   const firstIsLeave = ['P.F', 'FERIADO'].includes(values[0]?.trim().toUpperCase());
   const review = row.querySelector('input[type="checkbox"]');
   const complete = (!inputs.length || validPunches(values)) && (!review || review.checked);
